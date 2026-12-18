@@ -91,6 +91,16 @@ Passwords must be at least 8 characters and contain a letter and a number.
 
 Registration, password setup, and failed logins are rate limited. Errors use one format: `{"error": {"code": "…", "message": "…", "details": …}}`.
 
+## Campuses, programs, and criteria
+
+- `GET /api/v1/campuses`, `GET /api/v1/campuses/{campus_id}`: public list (active campuses) and detail.
+- `POST /api/v1/campuses`, `PATCH /api/v1/campuses/{campus_id}`, `POST /api/v1/campuses/{campus_id}/deactivate`: admin/super_admin.
+- `GET /api/v1/programs?campus_id=...`, `GET /api/v1/programs/{program_id}`: public list (active programs at active campuses, including criteria) and detail.
+- `POST /api/v1/programs`, `PATCH /api/v1/programs/{program_id}`, `POST /api/v1/programs/{program_id}/deactivate`: admin/super_admin.
+- `PUT /api/v1/programs/{program_id}/criteria`: admin/super_admin upserts the program's eligibility criteria.
+
+Program codes, campus codes and combinations are normalized to uppercase. Application windows must include timezone offsets and close after they open. Deactivating a campus hides its programs from public listings.
+
 ## Database schema
 
 Initial migration `0001_initial_schema` creates:
