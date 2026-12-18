@@ -141,6 +141,21 @@ Administrative account management (super_admin only):
 - `GET /api/v1/admin/admins`: list admins.
 - `POST /api/v1/admin/admins/{admin_id}/deactivate`: deactivate an admin and revoke their refresh tokens.
 
+## Seed data
+
+`scripts/seed.py` populates an idempotent development/test dataset and refuses to run when `ENVIRONMENT` is `production`/`prod`:
+
+- 1 `super_admin`
+- 2 admins (`SEED_ADMIN_EMAIL`/`SEED_ADMIN_PASSWORD` and optional `SEED_ADMIN2_EMAIL`/`SEED_ADMIN2_PASSWORD`; defaults derive the second admin from the first)
+- 3 campuses, 6 programs with criteria
+- 20 students with profiles, required documents, and one application each covering every status (`draft`, `submitted`, `under_review`, `approved`, `rejected`, `withdrawn`)
+
+```bash
+uv run python scripts/seed.py
+```
+
+Re-running reports zero added records. Seeded student passwords use `SEED_STUDENT_PASSWORD`; the first student uses `SEED_STUDENT_EMAIL` and subsequent students derive numbered addresses.
+
 ## Database schema
 
 Initial migration `0001_initial_schema` creates:
