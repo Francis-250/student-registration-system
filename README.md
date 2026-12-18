@@ -156,6 +156,19 @@ uv run python scripts/seed.py
 
 Re-running reports zero added records. Seeded student passwords use `SEED_STUDENT_PASSWORD`; the first student uses `SEED_STUDENT_EMAIL` and subsequent students derive numbered addresses.
 
+## End-to-end tests
+
+`scripts/e2e_test.py` runs the full API flow over HTTP and automatically asserts that every operation in `/openapi.json` has both a success and a failure case, plus concurrent last-seat approval, admission letters, rate limits, and error-envelope checks.
+
+Safety guards: the script refuses to run when `ENVIRONMENT` is production, refuses non-local database hosts (such as Neon), and refuses databases whose name does not contain `test`, unless explicitly overridden with `E2E_ALLOW_REMOTE=1` / `E2E_ALLOW_NON_TEST_DB=1`. It truncates and recreates test data on the target test database only.
+
+```bash
+DB="$(uv run python -c "from dotenv import dotenv_values; print(dotenv_values('.env')['TEST_DATABASE_URL'])")"
+DATABASE_URL="$DB" uv run python scripts/e2e_test.py --report TESTING.md
+```
+
+Running with `DATABASE_URL` pointed at the local test database leaves the development database untouched. The latest results table is in `TESTING.md`.
+
 ## Database schema
 
 Initial migration `0001_initial_schema` creates:
