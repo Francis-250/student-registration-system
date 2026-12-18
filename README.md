@@ -164,10 +164,10 @@ Safety guards: the script refuses to run when `ENVIRONMENT` is production, refus
 
 ```bash
 DB="$(uv run python -c "from dotenv import dotenv_values; print(dotenv_values('.env')['TEST_DATABASE_URL'])")"
-DATABASE_URL="$DB" uv run python scripts/e2e_test.py --report TESTING.md
+DATABASE_URL="$DB" uv run python scripts/e2e_test.py
 ```
 
-Running with `DATABASE_URL` pointed at the local test database leaves the development database untouched. The latest results table is in `TESTING.md`.
+Running with `DATABASE_URL` pointed at the local test database leaves the development database untouched. For the manual Swagger walkthrough covering every endpoint, see `TESTING.md`.
 
 ## Database schema
 
@@ -214,4 +214,4 @@ Free-plan notes: Render free web services spin down after inactivity, so the fir
 
 ## API
 
-Base prefix: `/api/v1`. See the feature sections above for all endpoints, and `TESTING.md` for the latest end-to-end results.
+Base prefix: `/api/v1`. See the feature sections above for all endpoints, and `TESTING.md` for the complete Swagger testing flow.
