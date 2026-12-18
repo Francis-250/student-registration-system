@@ -1,0 +1,24 @@
+# Render Blueprint for the Student Registration API (free plan, Neon PostgreSQL).
+# Set DATABASE_URL, CORS_ORIGINS, and (if not generated) SECRET_KEY in the
+# Render Dashboard when prompted. Never commit real secrets.
+services:
+  - type: web
+    name: student-registration-api
+    runtime: python
+    plan: free
+    branch: main
+    autoDeployTrigger: commit
+    buildCommand: uv sync --frozen
+    startCommand: 'uv run --frozen alembic upgrade head && uv run --frozen uvicorn app.main:app --host 0.0.0.0 --port $PORT'
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.14.4
+      - key: ENVIRONMENT
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true
+      - key: CORS_ORIGINS
+        sync: false

@@ -184,6 +184,34 @@ The partial unique index `uq_applications_active_student_year` enforces one acti
 
 Apply the schema with `uv run alembic upgrade head`. To verify a downgrade safely, point `ALEMBIC_DATABASE_URL` at `TEST_DATABASE_URL`: `ALEMBIC_DATABASE_URL="$TEST_DATABASE_URL" uv run alembic downgrade base`.
 
+## Deploying to Render with Neon
+
+`render.yaml` defines a free-plan Render web service that installs locked dependencies with `uv sync --frozen`, runs `alembic upgrade head` before starting Uvicorn, and uses `/api/v1/health` as its health check. The production database is Neon PostgreSQL, not Render Postgres.
+
+1. Create a Neon project and copy a PostgreSQL connection string for the production database. Include `sslmode=require` (the app also adds it for `*.neon.tech` hostnames). Never commit the URL.
+2. In Render, create a new Blueprint from this repository, or create a Web Service manually with the same settings:
+   - Runtime: Python (Render automatically installs `uv` because `uv.lock` is present)
+   - Plan: Free; Branch: `main`
+   - Build command: `uv sync --frozen`
+   - Start command: `uv run --frozen alembic upgrade head && uv run --frozen uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+   - Health check path: `/api/v1/health`
+3. Set these environment variables in Render:
+   - `ENVIRONMENT=production`
+   - `PYTHON_VERSION=3.14.4`
+   - `DATABASE_URL=<Neon connection string with sslmode=require>`
+   - `SECRET_KEY=<long random value>` (the Blueprint generates one)
+   - `CORS_ORIGINS=<comma-separated allowed frontend origins>`
+   - Optionally `ADMISSION_LETTER_INSTITUTION_NAME` and `ADMISSION_LETTER_INSTITUTION_ADDRESS`
+4. Deploy. Each deploy runs Alembic migrations against Neon, then starts Uvicorn on `$PORT`.
+5. Bootstrap the first `super_admin` once from the Render Shell:
+   - Add `SUPER_ADMIN_EMAIL`, `SUPER_ADMIN_PASSWORD`, and `SUPER_ADMIN_PHONE` to the service environment (optional `SUPER_ADMIN_FULL_NAME`).
+   - Run `uv run python scripts/create_super_admin.py`.
+   - Remove `SUPER_ADMIN_PASSWORD` from the environment later if desired. The password must be at least 8 characters with a letter and a number.
+6. Verify the deployment: `GET https://<service>.onrender.com/api/v1/health` should return `{"status":"ok","database":"ok"}`.
+7. Never run `scripts/seed.py` or `scripts/e2e_test.py` against production or Neon. Both refuse production environments, and the e2e suite also refuses non-local databases by default.
+
+Free-plan notes: Render free web services spin down after inactivity, so the first request can be slow. The in-process rate limiter resets on restart/cold start and is per worker; keep one worker on the free plan, and move rate-limit state to Redis if you scale to multiple instances.
+
 ## API
 
-Base prefix: `/api/v1`. Feature endpoints, authentication, and deployment instructions are added as the phases are completed.
+Base prefix: `/api/v1`. See the feature sections above for all endpoints, and `TESTING.md` for the latest end-to-end results.
