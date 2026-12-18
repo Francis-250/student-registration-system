@@ -1,34 +1,76 @@
 import uuid
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
-from fastapi import HTTPException, status
 from jose import JWTError, jwt
 
 from app.core.config import settings
+from app.core.errors import AppError
 
 
-def create_access_token(data: dict) -> str:
-    """Create a signed JWT with a unique ID so it can be revoked on logout."""
-    to_encode = data.copy()
+@dataclass(frozen=True)
+class IssuedToken:
+    token: str
+    jti: str
+    expires_at: datetime
+
+
+def _create_token(
+    subject: str,
+    token_type: str,
+    expires_delta: timedelta,
+    extra: dict[str, Any] | None = None,
+) -> IssuedToken:
     now = datetime.now(UTC)
-    expire = now + timedelta(minutes=settings.access_token_expire_minutes)
-    to_encode.update({"exp": expire, "iat": now, "jti": uuid.uuid4().hex})
-    return jwt.encode(to_encode, settings.secret_key, algorithm=settings.algorithm)
+    expires_at = now + expires_delta
+    jti = uuid.uuid4().hex
+    payload: dict[str, Any] = {
+        "sub": subject,
+        "type": token_type,
+        "jti": jti,
+        "iat": now,
+        "exp": expires_at,
+    }
+    if extra:
+        payload.update(extra)
+    token = jwt.encode(payload, settings.secret_key, algorithm=settings.algorithm)
+    return IssuedToken(token=token, jti=jti, expires_at=expires_at)
 
 
-def verify_access_token(token: str) -> dict:
-    """Decode and validate a JWT, returning its payload or raising 401."""
+def create_access_token(user_id: str, role: str) -> IssuedToken:
+    return _create_token(
+        user_id,
+        "access",
+        timedelta(minutes=settings.access_token_expire_minutes),
+        {"role": role},
+    )
+
+
+def create_refresh_token(user_id: str) -> IssuedToken:
+    return _create_token(
+        user_id,
+        "refresh",
+        timedelta(days=settings.refresh_token_expire_days),
+    )
+
+
+def decode_token(token: str, *, expected_type: str) -> dict[str, Any]:
     try:
         payload = jwt.decode(token, settings.secret_key, algorithms=[settings.algorithm])
     except JWTError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid token",
+        raise AppError(
+            401,
+            "invalid_token",
+            "Invalid or expired token",
+            headers={"WWW-Authenticate": "Bearer"},
         ) from exc
 
-    if not payload.get("sub"):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid token",
+    if payload.get("type") != expected_type or not payload.get("sub") or not payload.get("jti"):
+        raise AppError(
+            401,
+            "invalid_token",
+            "Invalid or expired token",
+            headers={"WWW-Authenticate": "Bearer"},
         )
     return payload

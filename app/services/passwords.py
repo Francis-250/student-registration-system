@@ -1,20 +1,40 @@
-import bcrypt
+from argon2 import PasswordHasher
+from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatchError
+
+_hasher = PasswordHasher()
+
+MIN_PASSWORD_LENGTH = 8
+MAX_PASSWORD_LENGTH = 128
+
+
+def validate_password_policy(password: str) -> str:
+    """Enforce: at least 8 characters with at least one letter and one number."""
+    if len(password) < MIN_PASSWORD_LENGTH:
+        raise ValueError("Password must be at least 8 characters long")
+    if len(password) > MAX_PASSWORD_LENGTH:
+        raise ValueError("Password must be at most 128 characters long")
+    if not any(character.isalpha() for character in password):
+        raise ValueError("Password must contain at least one letter")
+    if not any(character.isdigit() for character in password):
+        raise ValueError("Password must contain at least one number")
+    return password
 
 
 def hash_password(password: str) -> str:
-    """Hash a password with bcrypt and return the encoded hash."""
-    password_bytes = password.encode("utf-8")
-    if len(password_bytes) > 72:
-        raise ValueError("bcrypt passwords must be at most 72 bytes when UTF-8 encoded")
-    return bcrypt.hashpw(password_bytes, bcrypt.gensalt()).decode("utf-8")
+    """Hash a password with Argon2."""
+    return _hasher.hash(password)
 
 
 def verify_password(password: str, password_hash: str) -> bool:
-    """Check a plaintext password against a bcrypt hash."""
-    password_bytes = password.encode("utf-8")
-    if len(password_bytes) > 72:
-        return False
+    """Verify a password against an Argon2 hash."""
     try:
-        return bcrypt.checkpw(password_bytes, password_hash.encode("utf-8"))
-    except (ValueError, TypeError):
+        return _hasher.verify(password_hash, password)
+    except (VerifyMismatchError, InvalidHashError, VerificationError):
         return False
+
+
+def password_needs_rehash(password_hash: str) -> bool:
+    try:
+        return _hasher.check_needs_rehash(password_hash)
+    except InvalidHashError:
+        return True

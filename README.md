@@ -69,6 +69,28 @@ uv run ruff format .
 uv run ruff check .
 ```
 
+## Bootstrap super admin
+
+`scripts/create_super_admin.py` creates or updates the first `super_admin` using `SUPER_ADMIN_EMAIL`, `SUPER_ADMIN_PASSWORD`, `SUPER_ADMIN_PHONE`, and `SUPER_ADMIN_FULL_NAME`:
+
+```bash
+uv run python scripts/create_super_admin.py
+```
+
+Passwords must be at least 8 characters and contain a letter and a number.
+
+## Authentication flow
+
+- `POST /api/v1/auth/register`: public student registration; returns `registration_number` and a one-time `setup_token` (valid for 24 hours). Academic profile fields may be supplied with registration or completed later.
+- `POST /api/v1/auth/set-password`: consumes the setup token and sets an Argon2 password.
+- `POST /api/v1/auth/login`: login with registration number or email; returns JWT access and refresh tokens.
+- `POST /api/v1/auth/refresh`: rotates the refresh token.
+- `POST /api/v1/auth/logout`: revokes the supplied refresh token.
+- `GET /api/v1/auth/me`: current user summary.
+- `POST /api/v1/auth/change-password`: verifies the current password, changes it, and revokes all refresh tokens.
+
+Registration, password setup, and failed logins are rate limited. Errors use one format: `{"error": {"code": "…", "message": "…", "details": …}}`.
+
 ## Database schema
 
 Initial migration `0001_initial_schema` creates:

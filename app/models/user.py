@@ -65,6 +65,14 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         back_populates="user", cascade="all, delete-orphan"
     )
 
+    @property
+    def has_password(self) -> bool:
+        return self.password_hash is not None
+
+    @property
+    def profile_completed(self) -> bool:
+        return self.profile is not None
+
 
 class PasswordSetupToken(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "password_setup_tokens"
