@@ -119,6 +119,28 @@ While a student has an application in `submitted` or `under_review`, profile edi
 - `POST /api/v1/applications/{application_id}/withdraw`: student moves `draft`, `submitted`, or `under_review` to `withdrawn` before a decision. Withdrawing unlocks profile/document edits and the academic year slot.
 - Every status change is recorded in `application_history` with actor and note.
 
+## Admin review and admission letters
+
+Admin/super_admin endpoints (students receive `403`):
+
+- `GET /api/v1/admin/applications`: paginated review queue (`page`, `page_size` up to 100) with filters `status`, `program_id`, `campus_id`, `academic_year`, `eligible`, and `search` (student name/email/registration number).
+- `GET /api/v1/admin/applications/{application_id}`: full application detail with student summary, profile, document metadata, eligibility snapshot, and status history.
+- `POST /api/v1/admin/applications/{application_id}/start-review`: `submitted -> under_review`.
+- `POST /api/v1/admin/applications/{application_id}/approve`: `under_review -> approved`. Locks the program row (`SELECT ... FOR UPDATE`), rejects with `409 program_capacity_full` when approved applications for the same program and academic year reach `capacity`, and requires `override_reason` (`422 override_reason_required`) when the eligibility snapshot is not eligible (stored as `decision_reason`).
+- `POST /api/v1/admin/applications/{application_id}/reject`: `under_review -> rejected` with a required `reason` (stored as `decision_reason`).
+- `POST /api/v1/admin/students/{student_id}/setup-token`: issues a new single-use password setup token for an active student, invalidating previous unused tokens.
+- `GET /api/v1/admin/statistics`: totals, application counts by status, and per-program/academic-year capacity usage.
+
+Every review action is appended to `application_history` with the acting admin.
+
+`GET /api/v1/applications/{application_id}/admission-letter`: student owner or admin/super_admin downloads the admission letter as a PDF. Available only once the application is `approved` (`409 application_not_approved` otherwise). Institution name and address come from `ADMISSION_LETTER_INSTITUTION_NAME` and `ADMISSION_LETTER_INSTITUTION_ADDRESS`.
+
+Administrative account management (super_admin only):
+
+- `POST /api/v1/admin/admins`: create an admin (`full_name`, `email`, `phone`, `password`).
+- `GET /api/v1/admin/admins`: list admins.
+- `POST /api/v1/admin/admins/{admin_id}/deactivate`: deactivate an admin and revoke their refresh tokens.
+
 ## Database schema
 
 Initial migration `0001_initial_schema` creates:

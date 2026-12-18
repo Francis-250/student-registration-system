@@ -166,6 +166,11 @@ def set_password(
         )
         .values(used_at=now)
     )
+    db.execute(
+        update(RefreshToken)
+        .where(RefreshToken.user_id == user.id, RefreshToken.revoked_at.is_(None))
+        .values(revoked_at=now)
+    )
     db.commit()
     db.refresh(user)
     return user

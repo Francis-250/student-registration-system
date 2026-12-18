@@ -31,6 +31,7 @@ WITHDRAWABLE_STATUSES = (
 
 def _application_query():
     return select(Application).options(
+        selectinload(Application.student).selectinload(User.profile),
         selectinload(Application.program).selectinload(Program.campus),
         selectinload(Application.program).selectinload(Program.criteria),
         selectinload(Application.history),
