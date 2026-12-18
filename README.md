@@ -101,6 +101,16 @@ Registration, password setup, and failed logins are rate limited. Errors use one
 
 Program codes, campus codes and combinations are normalized to uppercase. Application windows must include timezone offsets and close after they open. Deactivating a campus hides its programs from public listings.
 
+## Profile and documents (student only)
+
+- `GET /api/v1/profile`, `POST /api/v1/profile`, `PATCH /api/v1/profile`: view, create, and update the current student's profile. Combination values are normalized to uppercase.
+- `POST /api/v1/documents`: multipart upload with `type` (`national_id`, `transcript`, `certificate`, `photo`) and `file`. Accepts PDF, JPG, or PNG up to 2 MB; the real file signature is verified and the detected content type is stored. Re-uploading a type requires deleting the existing file first.
+- `GET /api/v1/documents`: list the current student's document metadata (never file bytes).
+- `GET /api/v1/documents/{document_id}/download`: owner or admin/super_admin only.
+- `DELETE /api/v1/documents/{document_id}`: owner only.
+
+While a student has an application in `submitted` or `under_review`, profile edits, document uploads, and document deletion return `409` (`profile_locked` / `documents_locked`). Once a decision is recorded (or the application is withdrawn), they unlock again. Files larger than 2 MB return `413`.
+
 ## Database schema
 
 Initial migration `0001_initial_schema` creates:
