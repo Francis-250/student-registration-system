@@ -59,11 +59,8 @@ class Settings(BaseSettings):
     super_admin_phone: str | None = None
     super_admin_full_name: str = "System Administrator"
     seed_admin_email: str | None = None
-    seed_admin_password: str | None = None
     seed_admin2_email: str | None = None
-    seed_admin2_password: str | None = None
     seed_student_email: str | None = None
-    seed_student_password: str | None = None
 
     max_document_size_bytes: int = 2 * 1024 * 1024
 

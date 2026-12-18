@@ -13,11 +13,11 @@ Swagger and paste it. The seeded accounts below are for development only. Run
 
 | Role | Email | Password |
 | --- | --- | --- |
-| Super Admin | `superadmin@student-registration.local` | `SUPER_ADMIN_PASSWORD` from `.env` |
-| Admin | `admin@example.com` | `SEED_ADMIN_PASSWORD` from `.env` |
-| Admin | `admin2@example.com` | same as `SEED_ADMIN_PASSWORD` unless `SEED_ADMIN2_PASSWORD` is set |
-| Student | `student@example.com` | `SEED_STUDENT_PASSWORD` from `.env` |
-| Students 2–20 | `student2@example.com` … `student20@example.com` | `SEED_STUDENT_PASSWORD` from `.env` |
+| Super Admin | `superadmin@student-registration.local` | `Password123!` |
+| Admin | `admin@example.com` | `Password123!` |
+| Admin | `admin2@example.com` | `Password123!` |
+| Student | `student@example.com` | `Password123!` |
+| Students 2–20 | `student2@example.com` … `student20@example.com` | `Password123!` |
 
 Seed data also includes 3 campuses and 6 programs with criteria. The first
 seeded student uses `student@example.com`; the remaining students use
@@ -154,7 +154,7 @@ validation_error`. Setting a password revokes existing refresh tokens.
 ```json
 {
   "identifier": "student@example.com",
-  "password": "<SEED_STUDENT_PASSWORD>"
+  "password": "Password123!"
 }
 ```
 
@@ -172,7 +172,7 @@ validation_error`. Setting a password revokes existing refresh tokens.
 ```json
 {
   "identifier": "admin@example.com",
-  "password": "<SEED_ADMIN_PASSWORD>"
+  "password": "Password123!"
 }
 ```
 
@@ -181,7 +181,7 @@ validation_error`. Setting a password revokes existing refresh tokens.
 ```json
 {
   "identifier": "superadmin@student-registration.local",
-  "password": "<SUPER_ADMIN_PASSWORD>"
+  "password": "Password123!"
 }
 ```
 

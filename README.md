@@ -146,7 +146,7 @@ Administrative account management (super_admin only):
 `scripts/seed.py` populates an idempotent development/test dataset and refuses to run when `ENVIRONMENT` is `production`/`prod`:
 
 - 1 `super_admin`
-- 2 admins (`SEED_ADMIN_EMAIL`/`SEED_ADMIN_PASSWORD` and optional `SEED_ADMIN2_EMAIL`/`SEED_ADMIN2_PASSWORD`; defaults derive the second admin from the first)
+- 2 admins (`SEED_ADMIN_EMAIL` and optional `SEED_ADMIN2_EMAIL`; defaults derive the second admin from the first)
 - 3 campuses, 6 programs with criteria
 - 20 students with profiles, required documents, and one application each covering every status (`draft`, `submitted`, `under_review`, `approved`, `rejected`, `withdrawn`)
 
@@ -154,7 +154,7 @@ Administrative account management (super_admin only):
 uv run python scripts/seed.py
 ```
 
-Re-running reports zero added records. Seeded student passwords use `SEED_STUDENT_PASSWORD`; the first student uses `SEED_STUDENT_EMAIL` and subsequent students derive numbered addresses.
+All seeded accounts (super_admin, admins, and students) use the fixed development-only password defined by `SEED_PASSWORD` in `scripts/seed.py`. Re-running reports zero added records and resets the seeded accounts' passwords to that value. The first student uses `SEED_STUDENT_EMAIL` and subsequent students derive numbered addresses.
 
 ## End-to-end tests
 

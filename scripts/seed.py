@@ -38,7 +38,6 @@ from app.services.auth import next_registration_number  # noqa: E402
 from app.services.eligibility import evaluate_eligibility  # noqa: E402
 from app.services.passwords import (  # noqa: E402
     hash_password,
-    validate_password_policy,
     verify_password,
 )
 
@@ -166,6 +165,7 @@ STUDENT_NAMES = (
 DISTRICTS = ("Gasabo", "Kicukiro", "Nyarugenge", "Huye", "Musanze", "Muhanga")
 COMBINATIONS = ("PCM", "PCB", "HEG", "MEG", "HGL", "MCB")
 SEED_PDF = b"%PDF-1.4\n% seed document\n%%EOF\n"
+SEED_PASSWORD = "Password123!"
 
 
 def derive_email(base: str, index: int) -> str:
@@ -199,16 +199,6 @@ def seed_status(index: int) -> ApplicationStatus:
     if index <= 19:
         return ApplicationStatus.REJECTED
     return ApplicationStatus.WITHDRAWN
-
-
-def require_seed_password(name: str, value: str | None) -> str:
-    if not value:
-        raise SeedError(f"{name} is required to run the seed script")
-    try:
-        validate_password_policy(value)
-    except ValueError as exc:
-        raise SeedError(f"{name} violates the password policy: {exc}") from exc
-    return value
 
 
 def check_phone(db: Session, phone: str, user_id=None) -> None:
@@ -260,10 +250,13 @@ def ensure_super_admin(db: Session) -> tuple[User, bool]:
         select(User).where(User.role == UserRole.SUPER_ADMIN).order_by(User.created_at).limit(1)
     )
     if existing is not None:
+        if existing.password_hash is None or not verify_password(
+            SEED_PASSWORD, existing.password_hash
+        ):
+            existing.password_hash = hash_password(SEED_PASSWORD)
         return existing, False
 
     email = (settings.super_admin_email or "").strip().lower()
-    password = require_seed_password("SUPER_ADMIN_PASSWORD", settings.super_admin_password)
     phone = (settings.super_admin_phone or "").strip()
     if not email or not phone:
         raise SeedError(
@@ -276,7 +269,7 @@ def ensure_super_admin(db: Session) -> tuple[User, bool]:
         full_name=full_name,
         phone=phone,
         role=UserRole.SUPER_ADMIN,
-        password=password,
+        password=SEED_PASSWORD,
     )
     return user, created
 
@@ -585,20 +578,11 @@ def seed_database(db: Session) -> dict[str, int]:
     if not settings.seed_admin_email or not settings.seed_student_email:
         raise SeedError("SEED_ADMIN_EMAIL and SEED_STUDENT_EMAIL must be set")
 
-    admin_password = require_seed_password("SEED_ADMIN_PASSWORD", settings.seed_admin_password)
-    student_password = require_seed_password(
-        "SEED_STUDENT_PASSWORD", settings.seed_student_password
-    )
     admin1_email = settings.seed_admin_email.strip().lower()
     admin2_email = (
         settings.seed_admin2_email.strip().lower()
         if settings.seed_admin2_email
         else derive_second_admin_email(admin1_email)
-    )
-    admin2_password = (
-        require_seed_password("SEED_ADMIN2_PASSWORD", settings.seed_admin2_password)
-        if settings.seed_admin2_password
-        else admin_password
     )
     student_base_email = settings.seed_student_email.strip().lower()
 
@@ -613,7 +597,7 @@ def seed_database(db: Session) -> dict[str, int]:
         full_name="Admissions Admin One",
         phone="+250780000001",
         role=UserRole.ADMIN,
-        password=admin_password,
+        password=SEED_PASSWORD,
     )
     admin2, admin2_created = upsert_user(
         db,
@@ -621,7 +605,7 @@ def seed_database(db: Session) -> dict[str, int]:
         full_name="Admissions Admin Two",
         phone="+250780000002",
         role=UserRole.ADMIN,
-        password=admin2_password,
+        password=SEED_PASSWORD,
     )
     admins_added = int(admin1_created) + int(admin2_created)
 
@@ -641,7 +625,7 @@ def seed_database(db: Session) -> dict[str, int]:
             )
         ).all()
     )
-    students, profiles, document_types = ensure_students(db, student_password)
+    students, profiles, document_types = ensure_students(db, SEED_PASSWORD)
     students_added = len(students) - existing_students
 
     academic_year = f"{datetime.now(UTC).year}/{datetime.now(UTC).year + 1}"
