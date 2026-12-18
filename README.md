@@ -69,6 +69,21 @@ uv run ruff format .
 uv run ruff check .
 ```
 
+## Database schema
+
+Initial migration `0001_initial_schema` creates:
+
+- `users`, `password_setup_tokens`, `refresh_tokens`
+- `student_profiles`
+- `campuses`, `programs`, `program_criteria`
+- `documents`
+- `applications`, `application_history`
+- sequence `registration_number_seq` for `REG-YYYY-000001` numbers.
+
+The partial unique index `uq_applications_active_student_year` enforces one active application per student per academic year.
+
+Apply the schema with `uv run alembic upgrade head`. To verify a downgrade safely, point `ALEMBIC_DATABASE_URL` at `TEST_DATABASE_URL`: `ALEMBIC_DATABASE_URL="$TEST_DATABASE_URL" uv run alembic downgrade base`.
+
 ## API
 
 Base prefix: `/api/v1`. Feature endpoints, authentication, and deployment instructions are added as the phases are completed.

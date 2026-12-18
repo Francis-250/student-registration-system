@@ -1,23 +1,28 @@
 [project]
-name = "fastapi-template"
+name = "student-registration-system"
 version = "0.1.0"
-description = "Reusable FastAPI, SQLAlchemy, and OpenAI starter template"
+description = "Student Registration and Campus Admission REST API"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi[standard]>=0.115.0",
     "alembic>=1.14.0",
     "bcrypt>=4.2.0",
-    "groq>=1.0.0",
-    "openai>=1.0.0",
     "pydantic-settings>=2.6.0",
     "psycopg2-binary>=2.9.9",
     "python-jose[cryptography]>=3.3.0",
     "sqlalchemy>=2.0.0",
+    "argon2-cffi>=25.1.0",
+    "fpdf2>=2.9.0",
+    "email-validator>=2.4.0",
 ]
 
 [dependency-groups]
-dev = ["ruff>=0.9.0"]
+dev = [
+    "httpx>=0.29.0",
+    "pytest>=9.2.0",
+    "ruff>=0.9.0",
+]
 
 [tool.ruff]
 line-length = 100
