@@ -111,6 +111,14 @@ Program codes, campus codes and combinations are normalized to uppercase. Applic
 
 While a student has an application in `submitted` or `under_review`, profile edits, document uploads, and document deletion return `409` (`profile_locked` / `documents_locked`). Once a decision is recorded (or the application is withdrawn), they unlock again. Files larger than 2 MB return `413`.
 
+## Applications and eligibility
+
+- `POST /api/v1/applications`: student creates a `draft` application for a program and academic year (`YYYY` or `YYYY/YYYY`). Only one active (`draft`, `submitted`, `under_review`, `approved`) application per student per academic year is allowed (`409 active_application_exists`).
+- `GET /api/v1/applications`, `GET /api/v1/applications/{application_id}`: student lists and views their own applications with status history.
+- `POST /api/v1/applications/{application_id}/submit`: moves `draft -> submitted` only inside the program's application window, with a complete profile and every required document uploaded (`422 profile_incomplete`, `422 missing_required_documents`, `409 application_window_closed`, `409 program_inactive`). Stores an eligibility snapshot (`eligible` plus per-criterion checks) evaluated at submission time.
+- `POST /api/v1/applications/{application_id}/withdraw`: student moves `draft`, `submitted`, or `under_review` to `withdrawn` before a decision. Withdrawing unlocks profile/document edits and the academic year slot.
+- Every status change is recorded in `application_history` with actor and note.
+
 ## Database schema
 
 Initial migration `0001_initial_schema` creates:
